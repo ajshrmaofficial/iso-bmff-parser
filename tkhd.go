@@ -7,17 +7,25 @@ import (
 )
 
 type BoxTkhdPayload struct {
-	VersionAndFlags uint32
-	CreationTime uint64
+	FullBox
+	TkhdTimes
+	TkhdTail
+}
+
+type TkhdTimes struct {
+	CreationTime     uint64
 	ModificationTime uint64
-	TrackID uint32
-	Reserved1 uint32
-	Duration uint64
-	Reserved2 [2]uint32
+	TrackID          uint32
+	_                uint32
+	Duration         uint64
+}
+
+type TkhdTail struct {
+	_ [2]uint32
 	Layer uint16
 	AlternateGroup uint16
 	Volume uint16
-	Reserved3 uint16
+	_ uint16
 	Matrix [9]uint32
 	Width uint32
 	Height uint32
@@ -43,80 +51,34 @@ func (m BoxTkhdPayload) String() string {
 	)
 }
 
-func (tkhdBox BoxTkhdPayload) Version() uint32 {
-	return tkhdBox.VersionAndFlags >> 24
-}
-
-func (tkhdBox BoxTkhdPayload) Flags() uint32 {
-	return tkhdBox.VersionAndFlags & 0x00FFFFFF
-}
-
 func parseTkhd(sr *io.SectionReader) (*BoxTkhdPayload, error) {
-	var versionAndFlags uint32
-	if err := binary.Read(sr, binary.BigEndian, &versionAndFlags); err != nil {
+	var t BoxTkhdPayload
+	if err := binary.Read(sr, binary.BigEndian, &t.FullBox); err != nil {
 		return nil, fmt.Errorf("tkhd version: %w", err)
 	}
-	version := versionAndFlags >> 24
-	// flags := versionAndFlags & 0x00FFFFFF
-
-	tkhdBox := BoxTkhdPayload{VersionAndFlags: versionAndFlags}
+	version := t.Version()
 
 	switch version {
 	case 0:
-		var timeInfo32Bit struct {
-			CreationTime uint32
-			ModificationTime uint32
-			TrackID uint32
-			Reserved1 uint32
-			Duration uint32
-		}
+		var timeInfo32Bit struct { CreationTime, ModificationTime, TrackID, _, Duration uint32 }
 		if err := binary.Read(sr, binary.BigEndian, &timeInfo32Bit); err != nil {
 			return nil, fmt.Errorf("tkhd timeInfo32bit: %w", err)
 		}
-		tkhdBox.CreationTime = uint64(timeInfo32Bit.CreationTime)
-		tkhdBox.ModificationTime = uint64(timeInfo32Bit.ModificationTime)
-		tkhdBox.TrackID = timeInfo32Bit.TrackID
-		tkhdBox.Reserved1 = timeInfo32Bit.Reserved1
-		tkhdBox.Duration = uint64(timeInfo32Bit.Duration)
+		t.TkhdTimes = TkhdTimes{
+			CreationTime: uint64(timeInfo32Bit.CreationTime), 
+			ModificationTime: uint64(timeInfo32Bit.ModificationTime), 
+			TrackID: timeInfo32Bit.TrackID, 
+			Duration: uint64(timeInfo32Bit.Duration),
+		}
 	case 1:
-		var timeInfo64Bit struct {
-			CreationTime uint64
-			ModificationTime uint64
-			TrackID uint32
-			Reserved1 uint32
-			Duration uint64
+		if err := binary.Read(sr, binary.BigEndian, &t.TkhdTimes); err != nil {
+			return nil, fmt.Errorf("tkhd times 64bit: %w", err)
 		}
-		if err := binary.Read(sr, binary.BigEndian, &timeInfo64Bit); err != nil {
-			return nil, fmt.Errorf("tkhd timeInfo64Bit: %w", err)
-		}
-		tkhdBox.CreationTime = timeInfo64Bit.CreationTime
-		tkhdBox.ModificationTime = timeInfo64Bit.ModificationTime
-		tkhdBox.TrackID = timeInfo64Bit.TrackID
-		tkhdBox.Reserved1 = timeInfo64Bit.Reserved1
-		tkhdBox.Duration = timeInfo64Bit.Duration
 	}
 
-	var restTkhdBox struct {
-		Reserved2 [2]uint32
-		Layer uint16
-		AlternateGroup uint16
-		Volume uint16
-		Reserved3 uint16
-		Matrix [9]uint32
-		Width uint32
-		Height uint32
-	}
-	if err := binary.Read(sr, binary.BigEndian, &restTkhdBox); err != nil {
+	if err := binary.Read(sr, binary.BigEndian, &t.TkhdTail); err != nil {
 		return nil, fmt.Errorf("tkhd restTkhdBox: %w", err)
 	}
-	tkhdBox.Reserved2 = restTkhdBox.Reserved2
-	tkhdBox.Layer = restTkhdBox.Layer
-	tkhdBox.AlternateGroup = restTkhdBox.AlternateGroup
-	tkhdBox.Volume = restTkhdBox.Volume
-	tkhdBox.Reserved3 = restTkhdBox.Reserved3
-	tkhdBox.Matrix = restTkhdBox.Matrix
-	tkhdBox.Width = restTkhdBox.Width
-	tkhdBox.Height = restTkhdBox.Height
 	
 	return &tkhdBox, nil
 }

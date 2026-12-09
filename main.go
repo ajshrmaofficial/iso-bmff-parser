@@ -20,6 +20,7 @@ var modeArgMap = map[string]BoxType{
 	"-ftyp": BoxFtyp,
 	"-mvhd": BoxMvhd,
 	"-tkhd": BoxTkhd,
+	"-mdhd": BoxMdhd,
 }
 
 func main() {

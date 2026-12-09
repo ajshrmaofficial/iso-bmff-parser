@@ -21,6 +21,7 @@ MODES
   -ftyp     Print the File Type box (brands and minor version)
   -mvhd     Print the Movie Header box (timescale, duration, rate, volume)
   -tkhd     Print the Track Header box (creation time, duration, layer, volume, width, height)
+  -mdhd     Print the Media Header box (creation time, duration, language, etc)
 
 OPTIONS
   -tree     Also show the box tree when a mode is given

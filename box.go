@@ -15,6 +15,7 @@ const (
 	BoxMvhd BoxType = 'm'<<24 | 'v'<<16 | 'h'<<8 | 'd'
 	BoxMdat BoxType = 'm'<<24 | 'd'<<16 | 'a'<<8 | 't'
 	BoxTkhd BoxType = 't'<<24 | 'k'<<16 | 'h'<<8 | 'd'
+	BoxMdhd BoxType = 'm'<<24 | 'd'<<16 | 'h'<<8 | 'd'
 )
 
 var containers = map[string]bool{
@@ -35,9 +36,10 @@ type Box struct {
 }
 
 var parsers = map[BoxType]func(*io.SectionReader) (any, error) {
-	BoxFtyp: func(p *io.SectionReader) (any, error) { return parseFtyp(p) },
-	BoxMvhd: func(p *io.SectionReader) (any, error) { return parseMvhd(p) },
-	BoxTkhd: func(p *io.SectionReader) (any, error) { return parseTkhd(p) },
+	BoxFtyp: adapt(parseFtyp),
+	BoxMvhd: adapt(parseMvhd),
+	BoxTkhd: adapt(parseTkhd),
+	BoxMdhd: adapt(parseMdhd),
 }
 
 var ErrUnsupported = errors.New("unsupported box type")
@@ -116,6 +118,7 @@ func readBoxes(r io.ReaderAt, start, end int64) ([]Box, error) {
 	return boxes, nil
 }
 
+// Fix: findBox only searches for first trak it founds
 func findBox(boxes []Box, t BoxType) (Box, bool) {
 	for _, b := range boxes {
 		if BoxType(binary.BigEndian.Uint32(b.Type[:])) == t {
