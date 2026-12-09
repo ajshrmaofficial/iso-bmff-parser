@@ -80,5 +80,5 @@ func parseTkhd(sr *io.SectionReader) (*BoxTkhdPayload, error) {
 		return nil, fmt.Errorf("tkhd restTkhdBox: %w", err)
 	}
 	
-	return &tkhdBox, nil
+	return &t, nil
 }
