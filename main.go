@@ -21,6 +21,10 @@ var modeArgMap = map[string]BoxType{
 	"-mvhd": BoxMvhd,
 	"-tkhd": BoxTkhd,
 	"-mdhd": BoxMdhd,
+	"-elst": BoxElst,
+	"-hdlr": BoxHdlr,
+	"-vmhd": BoxVmhd,
+	"-smhd": BoxSmhd,
 }
 
 func main() {
@@ -62,8 +66,7 @@ func main() {
 	}
 
 	if showTree {
-		fmt.Printf("%-30s %10s %6s %10s\n", "BOX", "SIZE", "HEADER", "OFFSET")
-		printBoxTree(boxList, "")
+		printBoxTree(boxList)
 	}
 
 	if len(flags) == 0 {

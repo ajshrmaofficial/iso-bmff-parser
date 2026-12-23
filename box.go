@@ -16,11 +16,16 @@ const (
 	BoxMdat BoxType = 'm'<<24 | 'd'<<16 | 'a'<<8 | 't'
 	BoxTkhd BoxType = 't'<<24 | 'k'<<16 | 'h'<<8 | 'd'
 	BoxMdhd BoxType = 'm'<<24 | 'd'<<16 | 'h'<<8 | 'd'
+	BoxElst BoxType = 'e'<<24 | 'l'<<16 | 's'<<8 | 't'
+	BoxHdlr BoxType = 'h'<<24 | 'd'<<16 | 'l'<<8 | 'r'
+	BoxVmhd BoxType = 'v'<<24 | 'm'<<16 | 'h'<<8 | 'd'
+	BoxSmhd BoxType = 's'<<24 | 'm'<<16 | 'h'<<8 | 'd'
 )
 
-var containers = map[string]bool{
-	"moov": true, "trak": true, "mdia": true, "minf": true,
-	"stbl": true, "edts": true, "dinf": true, "udta": true,
+var containers = map[string]int64{
+	"moov": 0, "trak": 0, "mdia": 0, "minf": 0,
+	"stbl": 0, "edts": 0, "dinf": 0, "udta": 0,
+	"dref": 8,
 }
 
 func (t BoxType) String() string {
@@ -40,6 +45,10 @@ var parsers = map[BoxType]func(*io.SectionReader) (any, error) {
 	BoxMvhd: adapt(parseMvhd),
 	BoxTkhd: adapt(parseTkhd),
 	BoxMdhd: adapt(parseMdhd),
+	BoxElst: adapt(parseElst),
+	BoxHdlr: adapt(parseHdlr),
+	BoxVmhd: adapt(parseVmhd),
+	BoxSmhd: adapt(parseSmhd),
 }
 
 var ErrUnsupported = errors.New("unsupported box type")
@@ -106,8 +115,8 @@ func readBoxes(r io.ReaderAt, start, end int64) ([]Box, error) {
 		if err != nil {
 			return nil, err
 		}
-		if containers[string(box.Type[:])] {
-			box.Children, err = readBoxes(r, box.PayloadOffset(), box.End())
+		if skip, ok := containers[string(box.Type[:])]; ok {
+			box.Children, err = readBoxes(r, box.PayloadOffset() + skip, box.End())
 			if err != nil {
 				return nil, err
 			}
