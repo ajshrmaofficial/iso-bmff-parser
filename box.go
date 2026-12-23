@@ -118,15 +118,19 @@ func readBoxes(r io.ReaderAt, start, end int64) ([]Box, error) {
 	return boxes, nil
 }
 
-// Fix: findBox only searches for first trak it founds
-func findBox(boxes []Box, t BoxType) (Box, bool) {
+func findBoxes(boxes []Box, t BoxType) []Box {
+	var result []Box
+	findBoxesInto(boxes, t, &result)
+	return result
+}
+
+func findBoxesInto(boxes []Box, t BoxType, result *[]Box) {
 	for _, b := range boxes {
 		if BoxType(binary.BigEndian.Uint32(b.Type[:])) == t {
-			return b, true
+			*result = append(*result, b)
 		}
-		if found, ok := findBox(b.Children, t); ok {
-			return found, true
+		if len(b.Children) > 0 {
+			findBoxesInto(b.Children, t, result)
 		}
 	}
-	return Box{}, false
 }

@@ -71,16 +71,17 @@ func main() {
 	}
 
 	for _, boxType := range flags {
-		box, ok := findBox(boxList, modeArgMap[boxType])
-		if !ok {
-			log.Fatalf("no box found for %s", boxType)
+		found := findBoxes(boxList, modeArgMap[boxType])
+		if len(found) == 0 {
+			log.Fatalf("No Box Found for %s", boxType)
 		}
-		boxPayload, err := box.ParsePayload(file)
-	
-		switch {
-			case errors.Is(err, ErrUnsupported):
-			case err != nil: log.Fatal(err)
-			default: fmt.Println(boxPayload)
+		for _, box := range found {
+			boxPayload, err := box.ParsePayload(file)
+			switch {
+				case errors.Is(err, ErrUnsupported):
+				case err != nil: log.Fatal(err)
+				default: fmt.Println(boxPayload)
+			}
 		}
 	}
 }
